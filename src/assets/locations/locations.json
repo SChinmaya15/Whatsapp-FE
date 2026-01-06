@@ -1,0 +1,54 @@
+{
+  "locations": [
+    {
+      "name": "Bangalore",
+      "lat": 12.9716,
+      "lng": 77.5946,
+      "properties": [
+        {
+          "id": "p1",
+          "title": "Premium Apartment",
+          "lat": 12.9728,
+          "lng": 77.5958,
+          "type": "Apartment",
+          "price": 10000000,
+          "description": "Beautiful 3BHK apartment near city center."
+        },
+        {
+          "id": "p2",
+          "title": "Luxury Condo",
+          "lat": 12.9730,
+          "lng": 77.5970,
+          "type": "Condo",
+          "price": 15000000,
+          "description": "Spacious luxury condo in UB City."
+        }
+      ]
+    },
+    {
+      "name": "Delhi",
+      "lat": 28.7041,
+      "lng": 77.1025,
+      "properties": [
+        {
+          "id": "p1",
+          "title": "XYZ SOLUTIONS (Airport Road)",
+          "lat": 28.7031,
+          "lng": 77.1025,
+          "type": "Company Office",
+          "price": 10000000,
+          "description": "Beautiful 3BHK apartment near city center."
+        },
+        {
+          "id": "p2",
+          "title": "ABC TECH PARK (Sector 62)",
+          "lat": 28.7043,
+          "lng": 77.1028,
+          "type": "Company Office",
+          "price": 15000000,
+          "description": "ABC TECH PARK (Sector 62)"
+        }
+      ]
+    }
+  ]
+}
