@@ -59,7 +59,7 @@ export default function CommunicationPage({ businessNumber }: CommunicationPageP
                 selectedChat={selectedChat || undefined}
               />
             </div>
-            <div className="relative bg-slate-50">
+            <div className="relative bg-slate-50 overflow-hidden">
               {selectedChat ? (
                 <ChatPage userPhone={selectedChat} businessNumber={businessNumber} />
               ) : (

@@ -35,3 +35,16 @@ export async function importCustomers(customers: CustomerPayload[]) {
   return httpPost(`/api/settings/customers/import`, customers);
 }
 
+export interface TenantUser {
+  id: string;
+  email: string;
+  firstName: string;
+  lastName: string;
+  role: string;
+  createdAt: string;
+}
+
+export async function getUsers() {
+  return httpGet<TenantUser[]>(`/api/settings/users`);
+}
+

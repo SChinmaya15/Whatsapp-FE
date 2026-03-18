@@ -1328,7 +1328,7 @@ body {
 /* Chat Page */
 .chat-page {
   display: flex;
-  height: 100vh;
+  height: 100%;
   flex-direction: column;
   background-color: #ece5dd;
   position: relative;

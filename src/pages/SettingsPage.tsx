@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
-import { getBasicSettings, updateBasicSettings, getCustomers, addCustomer, importCustomers, CustomerPayload } from "../api/settings";
+import { getBasicSettings, updateBasicSettings, getCustomers, addCustomer, importCustomers, CustomerPayload, getUsers, TenantUser } from "../api/settings";
 
 interface SettingsPageProps {
   onLogout: () => void;
 }
 
 export default function SettingsPage({ onLogout: _onLogout }: SettingsPageProps) {
-  const [activeTab, setActiveTab] = useState<"tenant" | "customers">("tenant");
+  const [activeTab, setActiveTab] = useState<"tenant" | "customers" | "users">("tenant");
   const [agencyName, setAgencyName] = useState("");
   const [agencyCode, setAgencyCode] = useState("");
   const [maxUsers, setMaxUsers] = useState<number | string>("");
@@ -25,6 +25,8 @@ export default function SettingsPage({ onLogout: _onLogout }: SettingsPageProps)
   const [importMessage, setImportMessage] = useState<string | null>(null);
   const [showAddModal, setShowAddModal] = useState(false);
   const [showImportModal, setShowImportModal] = useState(false);
+  const [users, setUsers] = useState<TenantUser[]>([]);
+  const [usersLoading, setUsersLoading] = useState(false);
 
   useEffect(() => {
     const load = async () => {
@@ -50,6 +52,23 @@ export default function SettingsPage({ onLogout: _onLogout }: SettingsPageProps)
     };
     load();
   }, []);
+
+  useEffect(() => {
+    if (activeTab === "users" && users.length === 0) {
+      const loadUsers = async () => {
+        try {
+          setUsersLoading(true);
+          const u = await getUsers();
+          setUsers(Array.isArray(u) ? u : []);
+        } catch (e: any) {
+          console.error("Failed to load users:", e);
+        } finally {
+          setUsersLoading(false);
+        }
+      };
+      loadUsers();
+    }
+  }, [activeTab, users.length]);
 
   const handleReset = () => {
     setAgencyName(originalValues.agencyName);
@@ -191,6 +210,16 @@ export default function SettingsPage({ onLogout: _onLogout }: SettingsPageProps)
             onClick={() => setActiveTab("customers")}
           >
             Customers
+          </button>
+          <button
+            className={`px-4 py-2 rounded-lg text-sm font-medium border ${
+              activeTab === "users"
+                ? "bg-emerald-100 text-emerald-700 border-emerald-200"
+                : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
+            }`}
+            onClick={() => setActiveTab("users")}
+          >
+            Users
           </button>
         </div>
         {loading && <div className="bg-white rounded-xl shadow-sm p-4">Loading...</div>}
@@ -345,6 +374,60 @@ export default function SettingsPage({ onLogout: _onLogout }: SettingsPageProps)
             </div>
           )}
         </div>
+        )}
+
+        {activeTab === "users" && (
+          <div className="bg-white rounded-xl shadow-sm p-6 space-y-4">
+            <div className="flex items-center gap-3 border-b border-slate-200 pb-3">
+              <div className="section-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                  <circle cx="9" cy="7" r="4" />
+                  <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                  <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                </svg>
+              </div>
+              <div className="section-title-group">
+                <h2>Users</h2>
+                <p>View all users in your tenant</p>
+              </div>
+            </div>
+
+            {usersLoading && <div className="text-slate-500">Loading users...</div>}
+
+            {!usersLoading && users.length === 0 && (
+              <div className="text-slate-500">No users found for this tenant.</div>
+            )}
+
+            {!usersLoading && users.length > 0 && (
+              <div className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
+                <div className="grid grid-cols-[1.5fr_1.5fr_1fr_1fr] px-4 py-3 text-sm font-semibold text-slate-700 bg-slate-50 border-b border-slate-200">
+                  <div>Name</div>
+                  <div>Email</div>
+                  <div>Role</div>
+                  <div>Joined</div>
+                </div>
+                <div className="divide-y divide-slate-200">
+                  {users.map((u) => (
+                    <div key={u.id} className="grid grid-cols-[1.5fr_1.5fr_1fr_1fr] px-4 py-3 text-sm text-slate-800">
+                      <div>{u.firstName} {u.lastName}</div>
+                      <div>{u.email}</div>
+                      <div>
+                        <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+                          u.role === "Owner" ? "bg-purple-100 text-purple-700" :
+                          u.role === "Admin" ? "bg-blue-100 text-blue-700" :
+                          "bg-slate-100 text-slate-700"
+                        }`}>
+                          {u.role || "User"}
+                        </span>
+                      </div>
+                      <div>{u.createdAt ? new Date(u.createdAt).toLocaleDateString() : "-"}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
         )}
 
         {showAddModal && (
