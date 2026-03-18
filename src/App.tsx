@@ -68,7 +68,7 @@ function App() {
   }
 
   return (
-    <div className="h-screen grid grid-cols-[260px_1fr] bg-slate-50 overflow-hidden">
+    <div className="h-screen grid grid-cols-[260px_1fr] bg-slate-50">
       <LeftNavigation 
         selectedItem={selectedNavItem}
         onSelectItem={handleNavSelect}

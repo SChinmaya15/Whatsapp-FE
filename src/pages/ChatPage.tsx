@@ -1,6 +1,7 @@
-import {useEffect, useState, useRef} from 'react';
+import {useEffect, useState, useRef, useCallback} from 'react';
 import { getHistory } from '../api/chat';
 import MessageInput from '../components/MessageInput';
+import { useSignalR, ChatMessage } from '../hooks/useSignalR';
 
 interface ChatPageProps {
   userPhone: string;
@@ -20,6 +21,26 @@ export default function ChatPage({ userPhone, businessNumber }: ChatPageProps) {
   const [error, setError] = useState<string | null>(null);
   const chatWindowRef = useRef<HTMLDivElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  // Handle real-time messages from SignalR
+  const handleNewMessage = useCallback((msg: ChatMessage) => {
+    // Only add if message is from/to the current chat
+    if (msg.from === userPhone || msg.to === userPhone) {
+      setMessages(prev => {
+        // Avoid duplicates
+        if (prev.some(m => m.id === msg.id)) return prev;
+        return [...prev, {
+          id: msg.id,
+          body: msg.body,
+          incoming: msg.incoming,
+          timestamp: msg.receivedAt
+        }];
+      });
+    }
+  }, [userPhone]);
+
+  // Connect to SignalR hub for real-time updates
+  useSignalR({ businessNumber, onNewMessage: handleNewMessage });
 
   useEffect(() => {
     setIsLoading(true);

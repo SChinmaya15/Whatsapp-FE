@@ -278,7 +278,7 @@ export default function TicketDetailsPage({ ticketId, onBack, onUpdate }: Ticket
                 <h3 className="text-sm font-semibold text-slate-600 mb-2">Suggested Reply Subject</h3>
                 <p className="text-sm text-slate-700 bg-slate-50 border border-slate-200 rounded-lg p-3 leading-relaxed">
                   {ticket.name
-                    ? `Welcome to Core Meta - Let's Start Planning Your Request`
+                    ? `Welcome to TickMaster - Let's Start Planning Your Request`
                     : "Thank you for contacting us - We're here to help"}
                 </p>
               </div>
@@ -291,14 +291,14 @@ export default function TicketDetailsPage({ ticketId, onBack, onUpdate }: Ticket
                     readOnly
                     value={`Hi ${ticket.name || "there"},
 
-Thank you for reaching out to Core Meta! To help us assist you better, could you share any additional preferences or requirements?
+Thank you for reaching out to TickMaster! To help us assist you better, could you share any additional preferences or requirements?
 
 ${ticket.description ? `Regarding your inquiry: ${ticket.description.substring(0, 100)}${ticket.description.length > 100 ? "..." : ""}` : ""}
 
 Looking forward to helping you!
 
 Best regards,
-Core Meta Team`}
+TickMaster Team`}
                   />
                   <button className="btn-primary absolute bottom-3 right-3">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
