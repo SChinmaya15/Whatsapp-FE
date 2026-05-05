@@ -2,6 +2,7 @@ import {useEffect, useState, useRef, useCallback} from 'react';
 import { getHistory } from '../api/chat';
 import MessageInput from '../components/MessageInput';
 import { useSignalR, ChatMessage } from '../hooks/useSignalR';
+import Skeleton from '../components/Skeleton';
 
 interface ChatPageProps {
   userPhone: string;
@@ -99,9 +100,19 @@ export default function ChatPage({ userPhone, businessNumber }: ChatPageProps) {
       <div className="chat-window" ref={chatWindowRef}>
         <div className="chat-messages" role="log" aria-live="polite" aria-label="Chat messages">
           {isLoading ? (
-            <div className="messages-loading">
-              <div className="loading-spinner"></div>
-              <p>Loading messages...</p>
+            <div className="messages-loading w-full">
+              <div className="w-full max-w-2xl space-y-3">
+                {Array.from({ length: 8 }).map((_, index) => (
+                  <div
+                    key={index}
+                    className={`flex ${index % 2 === 0 ? "justify-start" : "justify-end"}`}
+                  >
+                    <Skeleton
+                      className={`h-12 ${index % 3 === 0 ? "w-48" : "w-64"} rounded-xl`}
+                    />
+                  </div>
+                ))}
+              </div>
             </div>
           ) : error ? (
             <div className="messages-error">

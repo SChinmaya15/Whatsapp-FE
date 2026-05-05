@@ -1,12 +1,15 @@
 import { useEffect, useState } from "react";
 import { getBasicSettings, updateBasicSettings, getCustomers, addCustomer, importCustomers, CustomerPayload, getUsers, TenantUser } from "../api/settings";
+import WhatsappSettingsTab from "./WhatsappSettingsTab";
+import Skeleton from "../components/Skeleton";
+import { Tabs, TabsList, TabsTrigger } from "../components/ui/tabs";
 
 interface SettingsPageProps {
   onLogout: () => void;
 }
 
 export default function SettingsPage({ onLogout: _onLogout }: SettingsPageProps) {
-  const [activeTab, setActiveTab] = useState<"tenant" | "customers" | "users">("tenant");
+  const [activeTab, setActiveTab] = useState<"tenant" | "customers" | "users" | "whatsapp">("tenant");
   const [agencyName, setAgencyName] = useState("");
   const [agencyCode, setAgencyCode] = useState("");
   const [maxUsers, setMaxUsers] = useState<number | string>("");
@@ -183,6 +186,30 @@ export default function SettingsPage({ onLogout: _onLogout }: SettingsPageProps)
     }
   };
 
+  const SettingsPageSkeleton = () => (
+    <div className="bg-white rounded-xl shadow-sm p-6 space-y-5">
+      <div className="flex items-center gap-3">
+        <Skeleton className="h-10 w-10 rounded-lg" />
+        <div className="space-y-2">
+          <Skeleton className="h-5 w-40" />
+          <Skeleton className="h-4 w-64" />
+        </div>
+      </div>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {Array.from({ length: 4 }).map((_, index) => (
+          <div key={index} className="space-y-2">
+            <Skeleton className="h-4 w-28" />
+            <Skeleton className="h-10 w-full" />
+          </div>
+        ))}
+      </div>
+      <div className="flex gap-3">
+        <Skeleton className="h-10 w-32" />
+        <Skeleton className="h-10 w-36" />
+      </div>
+    </div>
+  );
+
   return (
     <div className="min-h-screen bg-slate-50">
       <div className="px-8 pt-6 pb-4">
@@ -190,39 +217,17 @@ export default function SettingsPage({ onLogout: _onLogout }: SettingsPageProps)
         <p className="text-slate-600 mt-1">Manage your agency configuration and user permissions</p>
       </div>
       <div className="px-8 pb-10 space-y-4">
-        <div className="flex flex-wrap gap-2">
-          <button
-            className={`px-4 py-2 rounded-lg text-sm font-medium border ${
-              activeTab === "tenant"
-                ? "bg-emerald-100 text-emerald-700 border-emerald-200"
-                : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
-            }`}
-            onClick={() => setActiveTab("tenant")}
-          >
-            Tenant
-          </button>
-          <button
-            className={`px-4 py-2 rounded-lg text-sm font-medium border ${
-              activeTab === "customers"
-                ? "bg-emerald-100 text-emerald-700 border-emerald-200"
-                : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
-            }`}
-            onClick={() => setActiveTab("customers")}
-          >
-            Customers
-          </button>
-          <button
-            className={`px-4 py-2 rounded-lg text-sm font-medium border ${
-              activeTab === "users"
-                ? "bg-emerald-100 text-emerald-700 border-emerald-200"
-                : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
-            }`}
-            onClick={() => setActiveTab("users")}
-          >
-            Users
-          </button>
+        <div className="bg-white rounded-xl shadow-sm p-2 border border-slate-100 w-fit">
+          <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as "tenant" | "customers" | "users" | "whatsapp")}>
+            <TabsList className="h-auto w-full justify-start flex-wrap">
+              <TabsTrigger value="tenant">Tenant</TabsTrigger>
+              <TabsTrigger value="customers">Customers</TabsTrigger>
+              <TabsTrigger value="users">Users</TabsTrigger>
+              <TabsTrigger value="whatsapp">WhatsApp</TabsTrigger>
+            </TabsList>
+          </Tabs>
         </div>
-        {loading && <div className="bg-white rounded-xl shadow-sm p-4">Loading...</div>}
+        {loading && <SettingsPageSkeleton />}
         {error && <div className="bg-white rounded-xl shadow-sm p-4 text-red-600">{error}</div>}
         {activeTab === "tenant" && (
         <div className="bg-white rounded-xl shadow-sm p-6">
@@ -393,7 +398,26 @@ export default function SettingsPage({ onLogout: _onLogout }: SettingsPageProps)
               </div>
             </div>
 
-            {usersLoading && <div className="text-slate-500">Loading users...</div>}
+            {usersLoading && (
+              <div className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
+                <div className="grid grid-cols-[1.5fr_1.5fr_1fr_1fr] px-4 py-3 text-sm font-semibold text-slate-700 bg-slate-50 border-b border-slate-200">
+                  <div>Name</div>
+                  <div>Email</div>
+                  <div>Role</div>
+                  <div>Joined</div>
+                </div>
+                <div className="divide-y divide-slate-200">
+                  {Array.from({ length: 5 }).map((_, index) => (
+                    <div key={index} className="grid grid-cols-[1.5fr_1.5fr_1fr_1fr] px-4 py-3 gap-4 items-center">
+                      <Skeleton className="h-4 w-3/4" />
+                      <Skeleton className="h-4 w-5/6" />
+                      <Skeleton className="h-6 w-16" />
+                      <Skeleton className="h-4 w-20" />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {!usersLoading && users.length === 0 && (
               <div className="text-slate-500">No users found for this tenant.</div>
@@ -429,6 +453,8 @@ export default function SettingsPage({ onLogout: _onLogout }: SettingsPageProps)
             )}
           </div>
         )}
+
+        {activeTab === "whatsapp" && <WhatsappSettingsTab />}
 
         {showAddModal && (
           <div className="modal-overlay" onClick={() => setShowAddModal(false)}>

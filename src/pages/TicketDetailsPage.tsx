@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { getTicketById, TicketDto } from "../api/tickets";
+import Skeleton from "../components/Skeleton";
 
 interface TicketDetailsPageProps {
   ticketId: string;
@@ -74,9 +75,29 @@ export default function TicketDetailsPage({ ticketId, onBack, onUpdate }: Ticket
           </button>
         </div>
         <div className="p-6">
-          <div className="bg-white rounded-xl shadow-sm p-6 text-center text-slate-700">
-            <div className="loading-spinner mx-auto mb-3"></div>
-            <p>Loading ticket details...</p>
+          <div className="grid grid-cols-1 lg:grid-cols-[65%_35%] gap-4">
+            <div className="space-y-4">
+              <div className="bg-white rounded-xl shadow-sm p-4 space-y-4">
+                <Skeleton className="h-6 w-40" />
+                <Skeleton className="h-16 w-full" />
+              </div>
+              <div className="bg-white rounded-xl shadow-sm p-4 space-y-4">
+                <Skeleton className="h-6 w-44" />
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {Array.from({ length: 4 }).map((_, index) => (
+                    <Skeleton key={index} className="h-14 w-full" />
+                  ))}
+                </div>
+                <Skeleton className="h-24 w-full" />
+              </div>
+            </div>
+            <div className="bg-white rounded-xl shadow-sm p-4 space-y-4">
+              <Skeleton className="h-6 w-28" />
+              <Skeleton className="h-12 w-full" />
+              <Skeleton className="h-20 w-full" />
+              <Skeleton className="h-20 w-full" />
+              <Skeleton className="h-36 w-full" />
+            </div>
           </div>
         </div>
       </div>

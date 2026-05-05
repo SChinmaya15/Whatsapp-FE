@@ -38,3 +38,12 @@ export async function httpPut<T = any>(url: string, body?: any) {
   return res.json() as Promise<T>;
 }
 
+export async function httpDelete<T = any>(url: string) {
+  const res = await fetch(url, {
+    method: "DELETE",
+    headers: { ...getAuthHeaders() },
+  });
+  if (!res.ok) throw new Error(`DELETE ${url} failed with ${res.status}`);
+  return res.json() as Promise<T>;
+}
+

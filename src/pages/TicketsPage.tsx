@@ -1,10 +1,31 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  Calendar,
+  Download,
+  Plus,
+  RotateCcw,
+  Search,
+  SlidersHorizontal,
+  Upload,
+} from "lucide-react";
 import { getTickets, TicketDto } from "../api/tickets";
 import AddTicketModal from "../components/AddTicketModal";
+import TicketRow from "../components/tickets/TicketRow";
 import TicketDetailsPage from "./TicketDetailsPage";
+import Skeleton from "../components/Skeleton";
+import { Badge } from "../components/ui/badge";
+import { Button } from "../components/ui/button";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "../components/ui/table";
+import { Tabs, TabsList, TabsTrigger } from "../components/ui/tabs";
 
 type TicketStage = "All" | "New" | "Contacted" | "Pending" | "Resolved";
-type TicketStatus = "NEW" | "PENDING" | "RESOLVED" | string;
 
 export default function TicketsPage() {
   const [stageFilter, setStageFilter] = useState<TicketStage>("All");
@@ -14,12 +35,25 @@ export default function TicketsPage() {
   const [error, setError] = useState<string | null>(null);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [selectedTicketId, setSelectedTicketId] = useState<string | null>(null);
+  const tableScrollRef = useRef<HTMLDivElement | null>(null);
+  const [scrollHints, setScrollHints] = useState({ left: false, right: false });
+
+  const normalizeStage = (stage?: string): TicketStage => {
+    const value = (stage || "").trim().toLowerCase();
+    if (value === "new") return "New";
+    if (value === "contacted") return "Contacted";
+    if (value === "pending") return "Pending";
+    if (value === "resolved") return "Resolved";
+    return "All";
+  };
 
   const loadTickets = async () => {
     try {
       setLoading(true);
       setError(null);
-      const data = await getTickets(stageFilter === "All" ? undefined : stageFilter, search);
+      // Always fetch the full list and apply stage tabs on client
+      // so tab counts stay accurate and consistent.
+      const data = await getTickets(undefined, search);
       setTickets(data || []);
     } catch (e: any) {
       setError(e?.message || "Failed to load tickets");
@@ -30,14 +64,14 @@ export default function TicketsPage() {
 
   useEffect(() => {
     loadTickets();
-  }, [stageFilter, search]);
+  }, [search]);
 
   const filteredTickets = useMemo(() => {
     if (!tickets) return [];
-    if (stageFilter === "All" && !search.trim()) return tickets;
+    if (stageFilter === "All") return tickets;
     const query = search.toLowerCase();
     return tickets.filter((t) => {
-      const stageOk = stageFilter === "All" || (t.stage || "").toLowerCase() === stageFilter.toLowerCase();
+      const stageOk = normalizeStage(t.stage) === stageFilter;
       const searchOk =
         !query ||
         (t.name || "").toLowerCase().includes(query) ||
@@ -45,21 +79,58 @@ export default function TicketsPage() {
         (t.phone || "").toLowerCase().includes(query);
       return stageOk && searchOk;
     });
-  }, [tickets, stageFilter, search]);
+  }, [tickets, stageFilter]);
 
   const tabs: TicketStage[] = ["All", "New", "Contacted", "Pending", "Resolved"];
 
-  const statusClass = (status: TicketStatus) => {
-    if (status === "PENDING") return "badge pending";
-    if (status === "RESOLVED") return "badge resolved";
-    return "badge new";
-  };
+  const stageCounts = useMemo(() => {
+    const counts: Record<TicketStage, number> = {
+      All: tickets.length,
+      New: 0,
+      Contacted: 0,
+      Pending: 0,
+      Resolved: 0,
+    };
+    for (const ticket of tickets) {
+      const stage = normalizeStage(ticket.stage);
+      if (stage === "New" || stage === "Contacted" || stage === "Pending" || stage === "Resolved") {
+        counts[stage] += 1;
+      }
+    }
+    return counts;
+  }, [tickets]);
+
+  const summary = useMemo(() => {
+    return {
+      total: tickets.length,
+      pending: tickets.filter((ticket) => (ticket.status || "").toUpperCase() === "PENDING").length,
+      resolved: tickets.filter((ticket) => (ticket.status || "").toUpperCase() === "RESOLVED").length,
+      highPriority: tickets.filter((ticket) => (ticket.priority || 0) >= 75).length,
+    };
+  }, [tickets]);
 
   const handleTicketClick = (ticket: TicketDto) => {
     if (ticket.id) {
       setSelectedTicketId(ticket.id);
     }
   };
+
+  const updateScrollHints = () => {
+    const element = tableScrollRef.current;
+    if (!element) return;
+    const { scrollLeft, scrollWidth, clientWidth } = element;
+    const maxScrollLeft = Math.max(0, scrollWidth - clientWidth);
+    setScrollHints({
+      left: scrollLeft > 2,
+      right: scrollLeft < maxScrollLeft - 2,
+    });
+  };
+
+  useEffect(() => {
+    updateScrollHints();
+    window.addEventListener("resize", updateScrollHints);
+    return () => window.removeEventListener("resize", updateScrollHints);
+  }, [filteredTickets.length, loading]);
 
   // Show details page if a ticket is selected
   if (selectedTicketId) {
@@ -79,156 +150,170 @@ export default function TicketsPage() {
       <div className="flex items-center justify-between px-8 pt-6 pb-4">
         <div>
           <h1 className="text-3xl font-semibold text-slate-800">Tickets</h1>
-          <p className="text-slate-600 mt-1">Manage and track your potential clients</p>
+          <p className="text-slate-600 mt-1">Track pipeline progress and follow up faster</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <button 
-            className="btn-ghost icon-button-chip"
-            onClick={() => setIsAddModalOpen(true)}
-          >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M12 5v14m-7-7h14" />
-            </svg>
+          <Button onClick={() => setIsAddModalOpen(true)}>
+            <Plus size={16} />
             Add Ticket
-          </button>
-          <button className="btn-secondary icon-button-chip">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M4 4h7l3 3h6v13H4z" />
-            </svg>
+          </Button>
+          <Button variant="secondary">
+            <Upload size={16} />
             Import Tickets
-          </button>
-          <button className="btn-secondary icon-button-chip">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-              <polyline points="7 10 12 15 17 10" />
-              <line x1="12" y1="15" x2="12" y2="3" />
-            </svg>
+          </Button>
+          <Button variant="secondary">
+            <Download size={16} />
             Export Tickets
-          </button>
+          </Button>
         </div>
       </div>
 
       <div className="px-8 pb-8 space-y-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          <div className="bg-white rounded-xl shadow-sm border border-slate-100 p-4">
+            <p className="text-sm text-slate-500">Total Tickets</p>
+            <p className="text-2xl font-semibold text-slate-900 mt-1">{summary.total}</p>
+          </div>
+          <div className="bg-white rounded-xl shadow-sm border border-slate-100 p-4">
+            <p className="text-sm text-slate-500">Pending</p>
+            <p className="text-2xl font-semibold text-amber-600 mt-1">{summary.pending}</p>
+          </div>
+          <div className="bg-white rounded-xl shadow-sm border border-slate-100 p-4">
+            <p className="text-sm text-slate-500">Resolved</p>
+            <p className="text-2xl font-semibold text-emerald-600 mt-1">{summary.resolved}</p>
+          </div>
+          <div className="bg-white rounded-xl shadow-sm border border-slate-100 p-4">
+            <p className="text-sm text-slate-500">High Priority</p>
+            <p className="text-2xl font-semibold text-rose-600 mt-1">{summary.highPriority}</p>
+          </div>
+        </div>
+
         <div className="bg-white rounded-xl shadow-sm p-4 flex flex-col lg:flex-row gap-4 lg:items-center lg:justify-between">
-          <div className="flex-1 flex items-center gap-3">
-            <span className="text-slate-500">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <circle cx="11" cy="11" r="7" />
-                <line x1="21" y1="21" x2="16.65" y2="16.65" />
-              </svg>
-            </span>
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
             <input
-              className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-200"
+              className="w-full border border-slate-200 rounded-lg pl-9 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-200"
               type="text"
-              placeholder="Search Tickets..."
+              placeholder="Search tickets, email, or phone..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
           </div>
           <div className="flex gap-2 text-sm text-slate-600">
-            <div className="flex items-center gap-2 px-3 py-2 rounded-lg border border-slate-200 bg-slate-50">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
-                <line x1="16" y1="2" x2="16" y2="6" />
-                <line x1="8" y1="2" x2="8" y2="6" />
-                <line x1="3" y1="10" x2="21" y2="10" />
-              </svg>
-              <span>Pick a date</span>
-            </div>
-            <button className="px-3 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 flex items-center gap-2">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <line x1="4" y1="21" x2="4" y2="14" />
-                <line x1="4" y1="10" x2="4" y2="3" />
-                <line x1="12" y1="21" x2="12" y2="12" />
-                <line x1="12" y1="8" x2="12" y2="3" />
-                <line x1="20" y1="21" x2="20" y2="16" />
-                <line x1="20" y1="12" x2="20" y2="3" />
-                <line x1="1" y1="14" x2="7" y2="14" />
-                <line x1="9" y1="8" x2="15" y2="8" />
-                <line x1="17" y1="16" x2="23" y2="16" />
-              </svg>
+            <Button variant="secondary">
+              <Calendar size={16} />
+              Pick a date
+            </Button>
+            <Button variant="secondary">
+              <SlidersHorizontal size={16} />
               Filters (3)
-            </button>
-            <button className="px-3 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 flex items-center gap-2">
+            </Button>
+            <Button variant="ghost" onClick={() => setSearch("")}>
+              <RotateCcw size={16} />
               Reset
-            </button>
+            </Button>
           </div>
         </div>
 
-        <div className="flex flex-wrap gap-2">
-          {tabs.map((tab) => (
-            <button
-              key={tab}
-              className={`px-3 py-2 rounded-lg text-sm font-medium border ${
-                stageFilter === tab
-                  ? "bg-emerald-100 text-emerald-700 border-emerald-200"
-                  : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
-              }`}
-              onClick={() => setStageFilter(tab)}
-            >
-              {tab}
-            </button>
-          ))}
-        </div>
-
-        <div className="bg-white rounded-xl shadow-sm overflow-hidden">
-          <div className="grid grid-cols-[1.2fr_1.4fr_1fr_1fr_1fr_1fr_0.6fr] px-4 py-3 text-sm font-semibold text-slate-700 bg-slate-50 border-b border-slate-200">
-            <div>Name</div>
-            <div>Contact</div>
-            <div>Status</div>
-            <div>Source</div>
-            <div>Priority</div>
-            <div>Created</div>
-            <div className="text-right">Actions</div>
-          </div>
-          <div className="divide-y divide-slate-200">
-            {loading && <div className="px-4 py-3 text-sm">Loading tickets...</div>}
-            {error && <div className="px-4 py-3 text-sm text-red-600">{error}</div>}
-            {!loading && !error && filteredTickets.map((Ticket) => (
-              <div 
-                key={Ticket.id || Ticket.ticketNumber} 
-                className="grid grid-cols-[1.2fr_1.4fr_1fr_1fr_1fr_1fr_0.6fr] px-4 py-3 text-sm text-slate-800 hover:bg-slate-50 cursor-pointer"
-                onClick={() => handleTicketClick(Ticket)}
-              >
-                <div className="font-semibold">{Ticket.name || "-"}</div>
-                <div className="flex flex-col">
-                  <span>{Ticket.email || "-"}</span>
-                  {Ticket.phone && <span className="text-slate-500 text-xs">{Ticket.phone}</span>}
-                </div>
-                <div>
-                  <span className={statusClass((Ticket.status as TicketStatus) || "NEW")}>{Ticket.status || "NEW"}</span>
-                </div>
-                <div className="uppercase">{Ticket.source || "-"}</div>
-                <div>
-                  <div className="priority-meter">
-                    <span className="priority-dot" />
-                    <div className="priority-track">
-                      <div className="priority-fill" style={{ width: `${Ticket.priority || 0}%` }} />
-                    </div>
-                    <span className="priority-value">{Ticket.priority || 0}</span>
-                  </div>
-                </div>
-                <div>{Ticket.created ? new Date(Ticket.created).toLocaleDateString() : "-"}</div>
-                <div className="text-right">
-                  <button 
-                    className="ghost-icon"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                    }}
+        <div className="bg-white rounded-xl shadow-sm p-2 border border-slate-100">
+          <Tabs value={stageFilter} onValueChange={(value) => setStageFilter(value as TicketStage)}>
+            <TabsList className="h-auto w-full justify-start flex-wrap">
+              {tabs.map((tab) => (
+                <TabsTrigger key={tab} value={tab} className="gap-2">
+                  {tab}
+                  <Badge
+                    variant="secondary"
+                    className={
+                      stageFilter === tab
+                        ? "bg-emerald-700 text-white border-emerald-700 min-w-[1.35rem] justify-center font-semibold"
+                        : "bg-slate-200 text-slate-800 border-slate-300 min-w-[1.35rem] justify-center font-semibold"
+                    }
                   >
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <circle cx="5" cy="12" r="1" />
-                      <circle cx="12" cy="12" r="1" />
-                      <circle cx="19" cy="12" r="1" />
-                    </svg>
-                  </button>
-                </div>
-              </div>
-            ))}
-            {!loading && !error && filteredTickets.length === 0 && (
-              <div className="px-4 py-4 text-sm text-slate-600">No tickets found.</div>
-            )}
+                    {stageCounts[tab]}
+                  </Badge>
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </Tabs>
+        </div>
+
+        <div className="bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden relative">
+          <div ref={tableScrollRef} className="overflow-x-auto" onScroll={updateScrollHints}>
+            <div className="min-w-[1060px]">
+              <Table>
+                <TableHeader className="sticky top-0 z-10 bg-slate-50">
+                  <TableRow className="hover:bg-slate-50">
+                    <TableHead>Lead</TableHead>
+                    <TableHead>Contact</TableHead>
+                    <TableHead>Stage</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Priority</TableHead>
+                    <TableHead>Source</TableHead>
+                    <TableHead className="w-[140px]">Created</TableHead>
+                    <TableHead className="text-right">Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {loading &&
+                    Array.from({ length: 6 }).map((_, index) => (
+                      <TableRow key={index} className="hover:bg-transparent">
+                        <TableCell>
+                          <div className="flex items-center gap-2">
+                            <Skeleton className="h-9 w-9 rounded-full" />
+                            <Skeleton className="h-4 w-40" />
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <div className="space-y-2">
+                            <Skeleton className="h-4 w-40" />
+                            <Skeleton className="h-3 w-28" />
+                          </div>
+                        </TableCell>
+                        <TableCell><Skeleton className="h-6 w-20" /></TableCell>
+                        <TableCell><Skeleton className="h-6 w-20" /></TableCell>
+                        <TableCell><Skeleton className="h-8 w-36" /></TableCell>
+                        <TableCell><Skeleton className="h-6 w-20" /></TableCell>
+                        <TableCell><Skeleton className="h-4 w-24" /></TableCell>
+                        <TableCell><Skeleton className="h-8 w-20 ml-auto" /></TableCell>
+                      </TableRow>
+                    ))}
+
+                  {!loading &&
+                    !error &&
+                    filteredTickets.map((ticket) => (
+                      <TicketRow
+                        key={ticket.id || ticket.ticketNumber}
+                        ticket={ticket}
+                        onOpen={handleTicketClick}
+                      />
+                    ))}
+
+                  {!loading && error && (
+                    <TableRow className="hover:bg-transparent">
+                      <TableCell colSpan={8} className="text-sm text-red-600 py-6">
+                        {error}
+                      </TableCell>
+                    </TableRow>
+                  )}
+
+                  {!loading && !error && filteredTickets.length === 0 && (
+                    <TableRow className="hover:bg-transparent">
+                      <TableCell colSpan={8} className="py-10 text-center">
+                        <p className="text-sm font-medium text-slate-700">No tickets found</p>
+                        <p className="text-sm text-slate-500 mt-1">Try changing search or tab filters.</p>
+                      </TableCell>
+                    </TableRow>
+                  )}
+                </TableBody>
+              </Table>
+            </div>
           </div>
+          {scrollHints.left && (
+            <div className="pointer-events-none absolute inset-y-0 left-0 w-6 bg-gradient-to-r from-slate-200/60 to-transparent" />
+          )}
+          {scrollHints.right && (
+            <div className="pointer-events-none absolute inset-y-0 right-0 w-6 bg-gradient-to-l from-slate-200/60 to-transparent" />
+          )}
         </div>
       </div>
 
