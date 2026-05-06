@@ -1,5 +1,6 @@
 import { useEffect, useState, useMemo } from "react";
 import { getInsightsSummary, InsightsSummary } from "../api/insights";
+import Skeleton from "../components/Skeleton";
 
 // SVG-based Pie Chart
 function PieChart({ segments }: { segments: { value: number; color: string; label: string }[] }) {
@@ -194,6 +195,47 @@ export default function InsightsPage() {
     return Array.from({ length: 7 }, () => Math.max(0, base + Math.floor(Math.random() * base * 0.8)));
   }, [data]);
 
+  const InsightsSkeleton = () => (
+    <div className="space-y-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        {Array.from({ length: 4 }).map((_, index) => (
+          <div key={index} className="rounded-xl shadow-lg p-5 bg-white space-y-4">
+            <div className="flex items-center justify-between">
+              <Skeleton className="h-10 w-10 rounded-lg" />
+              <Skeleton className="h-5 w-12" />
+            </div>
+            <Skeleton className="h-4 w-28" />
+            <Skeleton className="h-8 w-20" />
+          </div>
+        ))}
+      </div>
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {Array.from({ length: 2 }).map((_, index) => (
+          <div key={index} className="bg-white rounded-xl shadow-sm p-6 space-y-4">
+            <Skeleton className="h-6 w-32" />
+            <Skeleton className="h-32 w-full" />
+          </div>
+        ))}
+      </div>
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {Array.from({ length: 3 }).map((_, index) => (
+          <div key={index} className="bg-white rounded-xl shadow-sm p-6 space-y-4">
+            <Skeleton className="h-6 w-40" />
+            <Skeleton className="h-40 w-full" />
+          </div>
+        ))}
+      </div>
+      <div className="bg-white rounded-xl shadow-sm p-6 space-y-4">
+        <Skeleton className="h-6 w-52" />
+        <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+          {Array.from({ length: 5 }).map((_, index) => (
+            <Skeleton key={index} className="h-24 w-full" />
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+
   return (
     <div className="min-h-screen bg-slate-50">
       <div className="px-8 pt-6 pb-4">
@@ -201,7 +243,7 @@ export default function InsightsPage() {
         <p className="text-slate-600 mt-1">Analytics and performance metrics for your business</p>
       </div>
       <div className="px-8 pb-8 space-y-6">
-        {loading && <div className="bg-white rounded-xl shadow-sm p-4">Loading...</div>}
+        {loading && <InsightsSkeleton />}
         {error && <div className="bg-white rounded-xl shadow-sm p-4 text-red-600">{error}</div>}
         {!loading && !error && data && (
           <>

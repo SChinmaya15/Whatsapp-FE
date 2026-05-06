@@ -1,5 +1,6 @@
 import { useEffect, useState, useMemo } from "react";
 import { getInsightsSummary, InsightsSummary } from "../api/insights";
+import Skeleton from "../components/Skeleton";
 
 // Simple SVG-based charts (no external dependencies)
 function BarChart({ data, colors }: { data: { label: string; value: number }[]; colors: string[] }) {
@@ -126,6 +127,42 @@ export default function DashboardPage() {
     return Array.from({ length: 7 }, (_, i) => Math.max(1, Math.floor(base * (0.7 + Math.random() * 0.6))));
   }, [data]);
 
+  const DashboardSkeleton = () => (
+    <div className="space-y-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        {Array.from({ length: 4 }).map((_, index) => (
+          <div key={index} className="bg-white rounded-xl shadow-sm p-5 space-y-4">
+            <div className="flex items-center justify-between">
+              <Skeleton className="h-10 w-10 rounded-lg" />
+              <Skeleton className="h-5 w-12" />
+            </div>
+            <Skeleton className="h-4 w-28" />
+            <Skeleton className="h-8 w-20" />
+            <Skeleton className="h-20 w-full" />
+          </div>
+        ))}
+      </div>
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="lg:col-span-2 bg-white rounded-xl shadow-sm p-6 space-y-4">
+          <Skeleton className="h-6 w-40" />
+          <Skeleton className="h-40 w-full" />
+        </div>
+        <div className="bg-white rounded-xl shadow-sm p-6 space-y-4">
+          <Skeleton className="h-6 w-32" />
+          <Skeleton className="h-40 w-full" />
+        </div>
+      </div>
+      <div className="bg-white rounded-xl shadow-sm p-6 space-y-4">
+        <Skeleton className="h-6 w-28" />
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          {Array.from({ length: 4 }).map((_, index) => (
+            <Skeleton key={index} className="h-24 w-full" />
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+
   return (
     <div className="min-h-screen bg-slate-50">
       <div className="px-8 pt-6 pb-4">
@@ -133,7 +170,7 @@ export default function DashboardPage() {
         <p className="text-slate-600 mt-1">Overview of your business metrics and activities</p>
       </div>
       <div className="px-8 pb-8 space-y-6">
-        {loading && <div className="bg-white rounded-xl shadow-sm p-4">Loading...</div>}
+        {loading && <DashboardSkeleton />}
         {error && <div className="bg-white rounded-xl shadow-sm p-4 text-red-600">{error}</div>}
         {!loading && !error && data && (
           <>

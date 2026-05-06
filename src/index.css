@@ -110,6 +110,23 @@ body {
   text-rendering: optimizeLegibility;
 }
 
+/* Shared skeleton shimmer used across API-loading screens */
+.ui-skeleton {
+  border-radius: 0.5rem;
+  background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 37%, #e2e8f0 63%);
+  background-size: 400% 100%;
+  animation: ui-skeleton-shimmer 1.4s ease-in-out infinite;
+}
+
+@keyframes ui-skeleton-shimmer {
+  0% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: 0 0;
+  }
+}
+
 /* App Container */
 .app-container {
   display: flex;
